@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบสต็อกสินค้า</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1e2435;
+    --border: #2a3045;
+    --accent: #00e5a0;
+    --accent2: #0099ff;
+    --warn: #ff9500;
+    --danger: #ff3b5c;
+    --text: #e8eaf2;
+    --text2: #8892aa;
+    --text3: #4a5568;
+    --radius: 12px;
+    --font: 'IBM Plex Sans Thai', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 28px 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .logo { font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 24px; letter-spacing: -0.5px; display: flex; align-items: center; gap: 10px; }
+  .logo-dot { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 12px var(--accent); }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 9px; cursor: pointer;
+    font-size: 14px; color: var(--text2); transition: all .2s;
+    border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(0,229,160,.12); color: var(--accent); }
+  .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+
+  /* Main */
+  .main { padding: 32px 36px; overflow-y: auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Header */
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .page-title { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+  .page-title span { color: var(--accent); }
+
+  /* Cards */
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 24px;
+    transition: border-color .2s;
+  }
+  .stat-card:hover { border-color: var(--accent); }
+  .stat-label { font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .stat-value { font-size: 32px; font-weight: 700; font-family: var(--mono); }
+  .stat-value.green { color: var(--accent); }
+  .stat-value.orange { color: var(--warn); }
+  .stat-value.blue { color: var(--accent2); }
+
+  /* Table */
+  .table-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .table-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    gap: 12px; flex-wrap: wrap;
+  }
+  .search-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 14px; color: var(--text);
+    font-size: 14px; width: 240px; font-family: var(--font);
+    transition: border-color .2s; outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--text3); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th { padding: 13px 18px; text-align: left; font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  td { padding: 14px 18px; font-size: 14px; border-bottom: 1px solid rgba(42,48,69,.5); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  .qty-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-weight: 500; font-size: 14px;
+  }
+  .low-dot { width: 7px; height: 7px; background: var(--danger); border-radius: 50%; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .cat-badge {
+    background: var(--surface2); border: 1px solid var(--border);
+    padding: 3px 10px; border-radius: 20px; font-size: 12px; color: var(--text2);
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 9px 18px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 14px; font-family: var(--font); font-weight: 500;
+    display: inline-flex; align-items: center; gap: 7px; transition: all .2s;
+  }
+  .btn-primary { background: var(--accent); color: #0a0e14; }
+  .btn-primary:hover { background: #00ffb3; box-shadow: 0 0 20px rgba(0,229,160,.3); }
+  .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 6px; }
+  .btn-ghost { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text3); }
+  .btn-danger { background: rgba(255,59,92,.12); color: var(--danger); border: 1px solid rgba(255,59,92,.2); }
+  .btn-danger:hover { background: rgba(255,59,92,.2); }
+  .btn-warn { background: rgba(255,149,0,.12); color: var(--warn); border: 1px solid rgba(255,149,0,.2); }
+  .btn-warn:hover { background: rgba(255,149,0,.2); }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px; width: 460px; max-width: 94vw;
+    animation: slideUp .25s ease;
+  }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 24px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 7px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  input, select {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 13px; color: var(--text);
+    font-size: 14px; font-family: var(--font); outline: none; transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  /* Alert section */
+  .alert-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+  .alert-item {
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(255,149,0,.07); border: 1px solid rgba(255,149,0,.2);
+    border-radius: 10px; padding: 14px 18px;
+  }
+  .alert-icon { font-size: 20px; }
+  .alert-text { flex: 1; }
+  .alert-name { font-weight: 600; font-size: 14px; color: var(--warn); }
+  .alert-detail { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  /* Adjust qty modal */
+  .adjust-btns { display: flex; gap: 8px; margin-bottom: 12px; }
+  .adj-type { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); cursor: pointer; font-family: var(--font); font-size: 14px; text-align: center; transition: all .2s; }
+  .adj-type.selected-add { background: rgba(0,229,160,.12); color: var(--accent); border-color: var(--accent); }
+  .adj-type.selected-sub { background: rgba(255,59,92,.12); color: var(--danger); border-color: var(--danger); }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 20px; font-size: 14px;
+    opacity: 0; transform: translateY(10px); transition: all .3s; pointer-events: none;
+    z-index: 200; max-width: 320px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.success { border-color: var(--accent); color: var(--accent); }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  .empty { text-align: center; padding: 48px; color: var(--text3); font-size: 15px; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-dot"></div>StockFlow</div>
+    <button class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">📊</span> แดชบอร์ด
+    </button>
+    <button class="nav-item" onclick="showPage('products')">
+      <span class="nav-icon">📦</span> รายการสินค้า
+    </button>
+    <button class="nav-item" onclick="showPage('alerts')">
+      <span class="nav-icon">🔔</span> แจ้งเตือน
+      <span id="alert-badge" style="display:none;margin-left:auto;background:var(--danger);color:#fff;border-radius:20px;padding:1px 8px;font-size:11px;"></span>
+    </button>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- Dashboard -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title">แดชบอร์ด <span>สต็อก</span></div>
+        <button class="btn btn-ghost btn-sm" onclick="loadAll()">🔄 รีเฟรช</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">สินค้าทั้งหมด</div>
+          <div class="stat-value green" id="stat-total">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">สต็อกต่ำ</div>
+          <div class="stat-value orange" id="stat-low">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">มูลค่าสต็อกรวม (บาท)</div>
+          <div class="stat-value blue" id="stat-value">—</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <div style="font-size:14px;font-weight:600;">สินค้าล่าสุด</div>
+        </div>
+        <table id="dash-table">
+          <thead><tr><th>ชื่อสินค้า</th><th>หมวดหมู่</th><th>สต็อก</th><th>มูลค่า</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Products -->
+    <div class="page" id="page-products">
+      <div class="page-header">
+        <div class="page-title">รายการ<span>สินค้า</span></div>
+        <button class="btn btn-primary" onclick="openAddModal()">+ เพิ่มสินค้า</button>
+      </div>
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <input class="search-box" id="search" placeholder="🔍 ค้นหาสินค้า..." oninput="filterTable()">
+          <select class="search-box" style="width:160px;" id="cat-filter" onchange="filterTable()">
+            <option value="">ทุกหมวดหมู่</option>
+          </select>
+        </div>
+        <table id="product-table">
+          <thead><tr><th>ชื่อสินค้า</th><th>หมวดหมู่</th><th>คงเหลือ</th><th>ราคา/หน่วย</th><th>อัพเดท</th><th>จัดการ</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="page" id="page-alerts">
+      <div class="page-header">
+        <div class="page-title">⚠️ สต็อก<span>ต่ำ</span></div>
+      </div>
+      <div id="alert-list" class="alert-list"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="product-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">เพิ่มสินค้าใหม่</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>ชื่อสินค้า</label>
+        <input id="f-name" placeholder="เช่น กระดาษ A4">
+      </div>
+      <div class="form-group">
+        <label>หมวดหมู่</label>
+        <input id="f-category" placeholder="เช่น เครื่องเขียน">
+      </div>
+      <div class="form-group">
+        <label>หน่วย</label>
+        <input id="f-unit" placeholder="เช่น ชิ้น, กล่อง">
+      </div>
+      <div class="form-group">
+        <label>จำนวนคงเหลือ</label>
+        <input id="f-qty" type="number" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>สต็อกขั้นต่ำ</label>
+        <input id="f-min" type="number" min="0" placeholder="0">
+      </div>
+      <div class="form-group full">
+        <label>ราคาต่อหน่วย (บาท)</label>
+        <input id="f-price" type="number" min="0" placeholder="0.00">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('product-modal')">ยกเลิก</button>
+      <button class="btn btn-primary" id="modal-save-btn" onclick="saveProduct()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Adjust Modal -->
+<div class="modal-overlay" id="adjust-modal">
+  <div class="modal">
+    <div class="modal-title" id="adj-title">ปรับสต็อก</div>
+    <div class="adjust-btns">
+      <div class="adj-type selected-add" id="adj-add" onclick="selectAdjType('add')">➕ รับเข้า</div>
+      <div class="adj-type" id="adj-sub" onclick="selectAdjType('sub')">➖ เบิกออก</div>
+    </div>
+    <div class="form-group">
+      <label>จำนวน</label>
+      <input id="adj-qty" type="number" min="1" placeholder="0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('adjust-modal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="confirmAdjust()">✔ ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = 'http://localhost:8000/api';
+let allProducts = [];
+let editId = null;
+let adjId = null;
+let adjType = 'add';
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'เกิดข้อผิดพลาด'); }
+  return res.json();
+}
+
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 2800);
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'products') renderProducts();
+  if (name === 'alerts') loadAlerts();
+}
+
+async function loadAll() {
+  allProducts = await api('/products');
+  loadDashboard();
+  renderProducts();
+  updateAlertBadge();
+}
+
+async function loadDashboard() {
+  try {
+    const s = await api('/products/summary');
+    document.getElementById('stat-total').textContent = s.total_items;
+    document.getElementById('stat-low').textContent = s.low_stock_count;
+    document.getElementById('stat-value').textContent = Number(s.total_value).toLocaleString('th-TH');
+    // Render dashboard table (top 8)
+    const tbody = document.querySelector('#dash-table tbody');
+    const items = [...allProducts].slice(0, 8);
+    tbody.innerHTML = items.map(i => {
+      const low = parseFloat(i.quantity) <= parseFloat(i.min_stock);
+      return `<tr>
+        <td>${i.name}</td>
+        <td><span class="cat-badge">${i.category}</span></td>
+        <td><span class="qty-badge">${low ? '<span class="low-dot"></span>' : ''}${i.quantity} ${i.unit}</span></td>
+        <td style="font-family:var(--mono);">฿${(parseFloat(i.quantity)*parseFloat(i.price)).toLocaleString('th-TH')}</td>
+      </tr>`;
+    }).join('') || `<tr><td colspan="4" class="empty">ไม่มีข้อมูล</td></tr>`;
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function renderProducts() {
+  const search = (document.getElementById('search')?.value || '').toLowerCase();
+  const cat = document.getElementById('cat-filter')?.value || '';
+  let items = allProducts.filter(i =>
+    (!search || i.name.toLowerCase().includes(search) || i.category.toLowerCase().includes(search)) &&
+    (!cat || i.category === cat)
+  );
+  const cats = [...new Set(allProducts.map(i => i.category))];
+  const cf = document.getElementById('cat-filter');
+  const cur = cf.value;
+  cf.innerHTML = '<option value="">ทุกหมวดหมู่</option>' + cats.map(c => `<option value="${c}" ${c===cur?'selected':''}>${c}</option>`).join('');
+
+  const tbody = document.querySelector('#product-table tbody');
+  tbody.innerHTML = items.map(i => {
+    const low = parseFloat(i.quantity) <= parseFloat(i.min_stock);
+    const date = new Date(i.updated_at).toLocaleDateString('th-TH', {day:'numeric',month:'short'});
+    return `<tr>
+      <td style="font-weight:500;">${i.name}${low ? ' <span style="color:var(--danger);font-size:12px;">⚠ สต็อกต่ำ</span>' : ''}</td>
+      <td><span class="cat-badge">${i.category}</span></td>
+      <td><span class="qty-badge" style="color:${low?'var(--danger)':'var(--text)'};">${low?'<span class="low-dot"></span>':''}${i.quantity} ${i.unit}</span></td>
+      <td style="font-family:var(--mono);">฿${parseFloat(i.price).toLocaleString('th-TH')}</td>
+      <td style="color:var(--text3);font-size:13px;">${date}</td>
+      <td>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm btn-warn" onclick="openAdjust('${i.id}','${i.name}')">📥 ปรับ</button>
+          <button class="btn btn-sm btn-ghost" onclick="openEdit('${i.id}')">✏️</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteProduct('${i.id}','${i.name}')">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6" class="empty">ไม่พบสินค้า</td></tr>`;
+}
+
+function filterTable() { renderProducts(); }
+
+async function loadAlerts() {
+  try {
+    const items = await api('/products/low-stock');
+    const list = document.getElementById('alert-list');
+    list.innerHTML = items.length ? items.map(i => `
+      <div class="alert-item">
+        <span class="alert-icon">⚠️</span>
+        <div class="alert-text">
+          <div class="alert-name">${i.name}</div>
+          <div class="alert-detail">คงเหลือ ${i.quantity} ${i.unit} | ขั้นต่ำ ${i.min_stock} ${i.unit}</div>
+        </div>
+        <button class="btn btn-sm btn-warn" onclick="openAdjust('${i.id}','${i.name}');showPageDirect('products')">รับเข้า</button>
+      </div>`) .join('') : `<div class="empty">✅ ไม่มีสินค้าสต็อกต่ำ</div>`;
+  } catch(e) {}
+}
+
+async function updateAlertBadge() {
+  const items = await api('/products/low-stock');
+  const b = document.getElementById('alert-badge');
+  if (items.length > 0) { b.style.display = ''; b.textContent = items.length; }
+  else b.style.display = 'none';
+}
+
+// Modal
+function openAddModal() {
+  editId = null;
+  document.getElementById('modal-title').textContent = 'เพิ่มสินค้าใหม่';
+  ['f-name','f-category','f-unit','f-qty','f-min','f-price'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('product-modal').classList.add('open');
+}
+function openEdit(id) {
+  const item = allProducts.find(i => i.id === id);
+  if (!item) return;
+  editId = id;
+  document.getElementById('modal-title').textContent = 'แก้ไขสินค้า';
+  document.getElementById('f-name').value = item.name;
+  document.getElementById('f-category').value = item.category;
+  document.getElementById('f-unit').value = item.unit;
+  document.getElementById('f-qty').value = item.quantity;
+  document.getElementById('f-min').value = item.min_stock;
+  document.getElementById('f-price').value = item.price;
+  document.getElementById('product-modal').classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function saveProduct() {
+  const data = {
+    name: document.getElementById('f-name').value.trim(),
+    category: document.getElementById('f-category').value.trim(),
+    unit: document.getElementById('f-unit').value.trim(),
+    quantity: parseFloat(document.getElementById('f-qty').value) || 0,
+    min_stock: parseFloat(document.getElementById('f-min').value) || 0,
+    price: parseFloat(document.getElementById('f-price').value) || 0,
+  };
+  if (!data.name || !data.category || !data.unit) return toast('กรุณากรอกข้อมูลให้ครบ', 'error');
+  try {
+    if (editId) await api(`/products/${editId}`, { method: 'PUT', body: JSON.stringify(data) });
+    else await api('/products', { method: 'POST', body: JSON.stringify(data) });
+    closeModal('product-modal');
+    await loadAll();
+    toast(editId ? '✅ แก้ไขสินค้าเรียบร้อย' : '✅ เพิ่มสินค้าเรียบร้อย');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function deleteProduct(id, name) {
+  if (!confirm(`ลบ "${name}" ออกจากระบบ?`)) return;
+  try {
+    await api(`/products/${id}`, { method: 'DELETE' });
+    await loadAll(); toast('🗑 ลบสินค้าเรียบร้อย');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// Adjust
+function openAdjust(id, name) {
+  adjId = id; adjType = 'add';
+  document.getElementById('adj-title').textContent = `ปรับสต็อก: ${name}`;
+  document.getElementById('adj-qty').value = '';
+  document.getElementById('adj-add').className = 'adj-type selected-add';
+  document.getElementById('adj-sub').className = 'adj-type';
+  document.getElementById('adjust-modal').classList.add('open');
+}
+function selectAdjType(type) {
+  adjType = type;
+  document.getElementById('adj-add').className = 'adj-type' + (type === 'add' ? ' selected-add' : '');
+  document.getElementById('adj-sub').className = 'adj-type' + (type === 'sub' ? ' selected-sub' : '');
+}
+async function confirmAdjust() {
+  const qty = parseFloat(document.getElementById('adj-qty').value);
+  if (!qty || qty <= 0) return toast('กรุณาระบุจำนวน', 'error');
+  const delta = adjType === 'add' ? qty : -qty;
+  try {
+    await api(`/products/${adjId}/adjust`, { method: 'PATCH', body: JSON.stringify({ delta }) });
+    closeModal('adjust-modal');
+    await loadAll();
+    toast(adjType === 'add' ? `✅ รับเข้า ${qty} รายการ` : `✅ เบิกออก ${qty} รายการ`);
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// Init
+loadAll();
+</script>
+</body>
+</html>
